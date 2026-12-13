@@ -88,6 +88,19 @@ main{padding-bottom:40px;margin-top:12px}
 .ib{background:none;border:0;color:var(--mut);cursor:pointer;padding:4px}.ib svg{width:24px;height:24px;display:block}
 .msgs{height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}.msg{max-width:80%;align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;word-break:break-word}.msg.me{align-self:flex-end;background:var(--road);color:#fff;border-color:var(--road)}.msg small{display:block;color:var(--mut);font-size:11px}
 .send{display:flex;gap:8px;margin-top:10px}.send .in{flex:1;min-width:0}
+
+.cchips{display:flex;gap:6px;margin-bottom:12px}.cchips button{flex:1;padding:9px 4px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13px}.cchips .on{background:var(--road);border-color:var(--road);color:#fff;font-weight:600}
+.cnav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px}.cnav>div{display:flex;gap:8px;align-items:center;font-size:16px;text-transform:capitalize}.cnav .ib{font-size:28px;line-height:1;color:var(--ink);padding:0 10px}
+.cst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.cst>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}.cst b{display:block;font-size:22px;font-weight:600}.cst small{color:var(--mut);font-size:11px;line-height:1.3;display:block}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cg .dh{text-align:center;font-size:11px;color:var(--mut);padding:4px 0}
+.cd{aspect-ratio:1/1.05;border:1px solid var(--line);background:var(--card);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5px 2px 4px;cursor:pointer;font-size:13px}.cd i{display:flex;gap:3px;min-height:6px}.cd u{width:6px;height:6px;border-radius:50%}.cd.today{border-color:var(--road2);box-shadow:inset 0 0 0 1px var(--road2);font-weight:600}.cd.sel{background:var(--road);color:#fff;border-color:var(--road)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin:10px 2px}.legend u{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.wrow{display:flex;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line)}.wrow:last-child{border:0}.wrow.today{background:var(--paper)}.wd{width:40px;text-align:center}.wd small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase}.wd b{font-size:20px}.wrow.today .wd b{color:var(--road2)}.wc{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}.wc .row{padding:4px 0;border:0}
+.ygrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ym{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;text-align:left}.yg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:8px}.yg b{aspect-ratio:1;border-radius:2px;background:var(--line)}.yg .h1{background:var(--road2);opacity:.35}.yg .h2{background:var(--road2);opacity:.65}.yg .h3{background:var(--road2)}.yg .e{background:none}.yg .t{outline:1.5px solid var(--sig)}
+.yl{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;text-transform:capitalize}.yl small{color:var(--mut);font-size:11px;text-transform:none}
+.cdot{width:10px;height:10px;border-radius:50%;flex:none}
+@media(min-width:820px){.ygrid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:819px){nav button{padding:4px 2px;font-size:10.5px}nav button svg{width:20px;height:20px}}
 </style>
 </head>
 <body>
@@ -106,8 +119,9 @@ const ini=s=>esc((s||'?').slice(0,2).toUpperCase());
 const COL=['#fdeed8','#e3f3ea','#e8e4fa','#fde2e4'];
 const col=s=>COL[[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0)%4];
 const sv=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const ic={home:sv('<path d="M4 11l8-7 8 7M6 10v9h12v-9"/>'),eur:sv('<circle cx="12" cy="12" r="8"/><path d="M14.5 9.5a3 3 0 1 0 0 5M8.5 11h5M8.5 13h5"/>'),car:sv('<path d="M5 16V11l2-5h10l2 5v5M5 16h14M5 16v2M19 16v2M8 13h.01M16 13h.01"/>'),plus:sv('<path d="M12 5v14M5 12h14"/>'),bell:sv('<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>'),chat:sv('<path d="M5 6h14v9H9l-4 4z"/>'),gear:sv('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>')};
+const ic={home:sv('<path d="M4 11l8-7 8 7M6 10v9h12v-9"/>'),eur:sv('<circle cx="12" cy="12" r="8"/><path d="M14.5 9.5a3 3 0 1 0 0 5M8.5 11h5M8.5 13h5"/>'),car:sv('<path d="M5 16V11l2-5h10l2 5v5M5 16h14M5 16v2M19 16v2M8 13h.01M16 13h.01"/>'),plus:sv('<path d="M12 5v14M5 12h14"/>'),bell:sv('<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>'),chat:sv('<path d="M5 6h14v9H9l-4 4z"/>'),cal:sv('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),gear:sv('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>')};
 const ERR={'auth/invalid-credential':'Correo o contraseña incorrectos','auth/invalid-email':'Ese correo no es válido','auth/email-already-in-use':'Ese correo ya tiene cuenta. Inicia sesión.','auth/weak-password':'La contraseña es muy corta (mínimo 6 caracteres)','auth/missing-password':'Escribe una contraseña','auth/network-request-failed':'Sin conexión. Inténtalo de nuevo.','auth/too-many-requests':'Demasiados intentos. Espera un poco.','permission-denied':'No tienes permiso para hacer eso'};
+let cf='month',co=0,cd=null;
 let seen=Infinity,hl=0,flt='all',U=null,NAME='',REG='',G={},cur=null,view='home',mode='login',acct=null,opened=null,payOpen=false,leg='Ida',sel={},subs=[],watching=new Set();
 function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 const err=x=>{if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(x.code))return;console.error(x);toast(ERR[x.code]||'Algo ha fallado ('+(x.code||x.message)+')')};
@@ -163,10 +177,10 @@ return `<div class="top"><div><div class="sub">${esc(gr.name)}</div><h1>Nuevo vi
 <label class="f">Conductor</label><div class="in">${esc(NAME)} (tú)</div>
 <label class="f">Quién va y cuánto paga</label><div class="list">${o.map(p=>{const on=p in sel;return `<div class="pas"><input type="checkbox" ${on?'checked':''} onchange="tog('${p}',this.checked)" aria-label="${esc(gr.members[p])} va"><span class="n">${nm(gr,p)}</span>${on?`<input class="in" type="number" inputmode="decimal" min="0" step="0.5" value="${sel[p]}" onchange="sel['${p}']=parseFloat(this.value)||0;render()" aria-label="Precio">`:'<span class="sub">No va</span>'}</div>`}).join('')}</div>
 <div class="tot"><span>Total del viaje</span><span>${fmt(t)}</span></div><button class="btn" onclick="save()">Guardar viaje</button>`}
-function nav(){const n=events().filter(x=>x.ts>seen).length,it=[['home','Inicio',ic.home],['money','Dinero',ic.eur],['trips','Historial',ic.car],['chat','Chat',ic.chat],['notif','Avisos',ic.bell]];
+function nav(){const n=events().filter(x=>x.ts>seen).length,it=[['home','Inicio',ic.home],['money','Dinero',ic.eur],['trips','Historial',ic.car],['cal','Calendario',ic.cal],['chat','Chat',ic.chat],['notif','Avisos',ic.bell]];
 $('nav').innerHTML='<div class="brand">Tocateja</div>'+it.map(([k,t,i])=>`<button class="${view===k||(k==='home'&&['acct','groups','new','settings'].includes(view))?'on':''}" onclick="go('${k}')">${i}${t}${k==='notif'&&n&&view!=='notif'?`<span class="dot">${n>9?'9+':n}</span>`:''}</button>`).join('')}
 function render(){document.body.classList.toggle('out',!U);if(!U){$('nav').innerHTML='';$('app').innerHTML=authV();return}
-nav();const v=cur&&G[cur]?view:'groups';$('app').innerHTML={home,groups,money,trips,acct:acc,new:nw,notif,chat:chatV,settings:setV}[v]();if(v==='chat'){const m=$('msgs');if(m)m.scrollTop=m.scrollHeight}}
+nav();const v=cur&&G[cur]?view:'groups';$('app').innerHTML={home,groups,money,trips,acct:acc,new:nw,notif,chat:chatV,settings:setV,cal:calV}[v]();if(v==='chat'){const m=$('msgs');if(m)m.scrollTop=m.scrollHeight}}
 const soft=()=>{ping();const a=document.activeElement;if(a&&/INPUT|SELECT/.test(a.tagName))return;render()};
 const resetSel=()=>{sel={};others(g()).forEach(p=>sel[p]=4)};
 function go(v,a){if(v==='notif'&&U){hl=seen;seen=Date.now();setDoc(doc(db,'users',U.uid),{seen},{merge:true})}view=v;acct=a||null;payOpen=false;if(v==='new'&&cur&&G[cur])resetSel();render();scrollTo(0,0)}
@@ -183,6 +197,34 @@ async function sendMsg(){const i=$('mt'),t=i.value.trim();if(!t)return;i.value='
 async function rename(){const n=$('rn').value.trim();if(!n)return toast('El nombre no puede estar vacío');const b=writeBatch(db);b.update(doc(db,'groups',cur),{name:n});try{await b.commit();toast('Nombre guardado')}catch(x){err(x)}}
 async function leave(){const gr=g();if(others(gr).some(p=>net(gr,p,U.uid)>0||net(gr,U.uid,p)>0))return toast('Salda las cuentas pendientes antes de salir');if(!confirm('¿Seguro que quieres salir de "'+gr.name+'"?'))return;
 const b=writeBatch(db);b.delete(doc(db,'groups',cur,'members',U.uid));b.update(doc(db,'users',U.uid),{groups:arrayRemove(cur)});try{await b.commit();toast('Has salido del grupo');go('home')}catch(x){err(x)}}
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],DSL=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const wd=d=>(d.getDay()+6)%7,dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),kdate=k=>new Date(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10));
+function tripsBy(){const gr=g(),V=voided(gr),m={};E(gr).filter(e=>e.type==='trip'&&!V.has(e.id)).forEach(e=>{const k=dkey(new Date(e.ts));(m[k]=m[k]||[]).push(e)});return m}
+function dayGroups(a){const m={};a.forEach(e=>{const k=e.driver+'|'+e.leg;(m[k]=m[k]||{leg:e.leg,driver:e.driver,items:[]}).items.push(e)});return Object.values(m).sort((x,y)=>(x.leg==='Ida'?0:1)-(y.leg==='Ida'?0:1))}
+function dayRows(gr,a){return dayGroups(a).map(gp=>{const mine=gp.driver===U.uid,tot=gp.items.reduce((t,e)=>t+e.amt,0);
+return `<div class="row"><div class="cdot" style="background:${mine?'var(--sig)':'var(--ok)'}"></div><div class="t">${esc(gp.leg)} · ${mine?'conducías tú':'conducía '+nm(gr,gp.driver)}<small>${mine?gp.items.map(e=>nm(gr,e.who)+' '+fmt(e.amt)).join(' · '):'Tu parte del viaje'}</small></div><span class="amt ${mine?'':'neg'}">${mine?'+':'−'}${fmt(tot)}</span></div>`}).join('')}
+function calV(){const gr=g(),by=tripsBy(),now=new Date(),T=dkey(now),Y0=now.getFullYear();let lo,hi,label,body;
+if(cf==='week'){const s=new Date(Y0,now.getMonth(),now.getDate()-wd(now)+co*7),e=new Date(s.getFullYear(),s.getMonth(),s.getDate()+6);lo=s;hi=new Date(s.getFullYear(),s.getMonth(),s.getDate()+7);label=s.getDate()+' '+MES[s.getMonth()].slice(0,3)+' – '+e.getDate()+' '+MES[e.getMonth()].slice(0,3);
+body=`<div class="list">${[...Array(7)].map((_,i)=>{const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i),k=dkey(d),a=by[k]||[];return `<div class="wrow ${k===T?'today':''}"><div class="wd"><small>${DSL[i].slice(0,3)}</small><b>${d.getDate()}</b></div><div class="wc">${a.length?dayRows(gr,a):'<span class="sub">Sin viajes</span>'}</div></div>`}).join('')}</div>`}
+else if(cf==='month'){const f=new Date(Y0,now.getMonth()+co,1),y=f.getFullYear(),m=f.getMonth(),nd=new Date(y,m+1,0).getDate();lo=f;hi=new Date(y,m+1,1);label=MES[m]+' '+y;
+const sel=cd||(lo<=now&&now<hi?T:null);let cells='';for(let i=0;i<wd(f);i++)cells+='<div></div>';
+for(let d=1;d<=nd;d++){const k=dkey(new Date(y,m,d)),gps=dayGroups(by[k]||[]);cells+=`<button class="cd ${k===T?'today':''} ${k===sel?'sel':''}" onclick="calPick('${k}')"><span>${d}</span><i>${gps.map(x=>`<u style="background:${x.driver===U.uid?'var(--sig)':'var(--ok)'}"></u>`).join('')}</i></button>`}
+const a=sel?by[sel]||[]:[],sd=sel&&kdate(sel);
+body=`<div class="cg">${DSL.map(x=>`<div class="dh">${x[0]}</div>`).join('')}${cells}</div><div class="legend"><span><u style="background:var(--sig)"></u>Conduces tú</span><span><u style="background:var(--ok)"></u>Vas de pasajero</span></div>${sel?`<h2>${DSL[wd(sd)]} ${sd.getDate()} de ${MES[sd.getMonth()]}</h2>${a.length?`<div class="list">${dayRows(gr,a)}</div>`:empty('Sin viajes este día')}`:''}`}
+else{const y=Y0+co;lo=new Date(y,0,1);hi=new Date(y+1,0,1);label=String(y);
+body=`<div class="ygrid">${[...Array(12)].map((_,m)=>{const nd=new Date(y,m+1,0).getDate();let c='',n=0;for(let i=0;i<wd(new Date(y,m,1));i++)c+='<b class="e"></b>';
+for(let d=1;d<=nd;d++){const k=dkey(new Date(y,m,d)),l=dayGroups(by[k]||[]).length;n+=l;c+=`<b class="h${Math.min(l,3)}${k===T?' t':''}"></b>`}
+return `<button class="ym" onclick="calMonth(${y},${m})"><div class="yg">${c}</div><div class="yl"><span>${MES[m].slice(0,3)}</span><small>${n?n+(n>1?' viajes':' viaje'):'—'}</small></div></button>`}).join('')}</div>`}
+const gs=[];Object.keys(by).forEach(k=>{const d=kdate(k);if(d>=lo&&d<hi)dayGroups(by[k]).forEach(x=>gs.push(x))});
+const dr=gs.filter(x=>x.driver===U.uid),pa=gs.filter(x=>x.driver!==U.uid),sm=l=>fmt(l.reduce((t,x)=>t+x.items.reduce((u,e)=>u+e.amt,0),0));
+return `<div class="top"><div><div class="sub">${esc(gr.name)}</div><h1>Calendario</h1></div></div>
+<div class="cchips">${[['week','Esta semana'],['month','Este mes'],['year','Este año']].map(([k,t])=>`<button class="${cf===k?'on':''}" onclick="calF('${k}')">${t}</button>`).join('')}</div>
+<div class="cnav"><button class="ib" onclick="calNav(-1)" aria-label="Anterior">‹</button><div><b>${label}</b>${co?'<button class="mini" onclick="calNav(0)">Hoy</button>':''}</div><button class="ib" onclick="calNav(1)" aria-label="Siguiente">›</button></div>
+<div class="cst"><div><b>${gs.length}</b><small>viajes</small></div><div><b>${dr.length}</b><small>conduciendo<br>+${sm(dr)}</small></div><div><b>${pa.length}</b><small>de pasajero<br>−${sm(pa)}</small></div></div>${body}`}
+const calF=k=>{cf=k;co=0;cd=null;render()};
+const calNav=n=>{co=n===0?0:co+n;cd=null;render()};
+const calPick=k=>{cd=cd===k?null:k;render()};
+const calMonth=(y,m)=>{const n=new Date();cf='month';co=(y-n.getFullYear())*12+m-n.getMonth();cd=null;render();scrollTo(0,0)};
 function watch(gid){if(watching.has(gid))return;watching.add(gid);const gr=G[gid]={id:gid,name:'…',code:'',members:{},E:{},C:{},K:[],owner:''},ev={d:{},w:{},cd:{},cw:{}},q=(c,k)=>query(collection(db,'groups',gid,c),where(k,'==',U.uid)),
 mk=(c,k,o,t,pr)=>onSnapshot(q(c,k),s=>{ev[o]={};s.forEach(d=>ev[o][d.id]={id:d.id,...d.data()});gr[t]={...ev[pr[0]],...ev[pr[1]]};soft()},console.error);
 subs.push(onSnapshot(doc(db,'groups',gid),s=>{if(s.exists()){gr.name=s.data().name;gr.code=s.data().code;gr.owner=s.data().owner;soft()}},console.error),
@@ -233,7 +275,7 @@ if(ok)b.set(doc(db,'groups',gid,'entries','v_'+cid),{type:'void',who:c.who,drive
 try{await b.commit();toast(ok?'Viaje anulado':'Reclamación rechazada')}catch(x){err(x)}}
 async function voidE(gid,eid){if(!confirm('¿Anular este viaje? Se restará de la cuenta del pasajero.'))return;const e=G[gid].E[eid];
 try{await setDoc(doc(db,'groups',gid,'entries','v_'+eid),{type:'void',who:e.who,driver:U.uid,amt:e.amt,leg:e.leg,ts:Date.now(),ref:eid});toast('Viaje anulado')}catch(x){err(x)}}
-Object.assign(window,{sendMsg,rename,leave,claim,resolve,voidE,askNotif,go,sw,setMode,emailAuth,googleAuth,signOutNow,mkGroup,join,copyCode,tog,save,pay,payMoney,render,leg:undefined});
+Object.assign(window,{calF,calNav,calPick,calMonth,sendMsg,rename,leave,claim,resolve,voidE,askNotif,go,sw,setMode,emailAuth,googleAuth,signOutNow,mkGroup,join,copyCode,tog,save,pay,payMoney,render,leg:undefined});
 Object.defineProperties(window,{flt:{get:()=>flt,set:v=>flt=v,configurable:true},leg:{get:()=>leg,set:v=>leg=v,configurable:true},sel:{get:()=>sel,configurable:true},opened:{get:()=>opened,set:v=>opened=v,configurable:true},payOpen:{get:()=>payOpen,set:v=>payOpen=v,configurable:true}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>

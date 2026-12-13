@@ -1,4 +1,4 @@
-const V = 'tocateja-v2';
+const V = 'tocateja-v3';
 const A = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'favicon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(A))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
