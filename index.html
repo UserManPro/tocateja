@@ -84,7 +84,10 @@ nav button.on{background:var(--paper)}
 main{padding-bottom:40px;margin-top:12px}
 .toast{bottom:30px}
 }
-.out .shell{display:block}.out nav{display:none}.auth{text-align:center;padding-top:6px}.auth .f,.auth .in{text-align:left}.auth label{display:block}a{color:inherit}.in{display:block}
+.lnk{background:none;border:0;padding:0;margin:6px 10px 0 0;color:var(--ink);text-decoration:underline;cursor:pointer;font-size:12px}.dot{position:absolute;top:0;right:4px;background:#d33;color:#fff;font-size:10px;min-width:16px;height:16px;border-radius:8px;display:grid;place-items:center;font-weight:600}nav button{position:relative}.row .t .pill{margin-right:6px}.out .shell{display:block}.out nav{display:none}.auth{text-align:center;padding-top:6px}.auth .f,.auth .in{text-align:left}.auth label{display:block}a{color:inherit}.in{display:block}
+.ib{background:none;border:0;color:var(--mut);cursor:pointer;padding:4px}.ib svg{width:24px;height:24px;display:block}
+.msgs{height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}.msg{max-width:80%;align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;word-break:break-word}.msg.me{align-self:flex-end;background:var(--road);color:#fff;border-color:var(--road)}.msg small{display:block;color:var(--mut);font-size:11px}
+.send{display:flex;gap:8px;margin-top:10px}.send .in{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -93,7 +96,7 @@ main{padding-bottom:40px;margin-top:12px}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithPopup,GoogleAuthProvider,updateProfile,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,addDoc,collection,query,where,onSnapshot,writeBatch,arrayUnion} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,addDoc,collection,query,where,orderBy,limit,onSnapshot,writeBatch,arrayUnion,arrayRemove} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyBc9jJ0sN-DbW7JAvv3hUeQBAPBGZJuqpo",authDomain:"tocateja-app.firebaseapp.com",projectId:"tocateja-app",storageBucket:"tocateja-app.firebasestorage.app",messagingSenderId:"525045633503",appId:"1:525045633503:web:745beb68168a9c3737346a"});
 const auth=getAuth(app),db=getFirestore(app);
 const $=i=>document.getElementById(i);
@@ -103,11 +106,12 @@ const ini=s=>esc((s||'?').slice(0,2).toUpperCase());
 const COL=['#fdeed8','#e3f3ea','#e8e4fa','#fde2e4'];
 const col=s=>COL[[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0)%4];
 const sv=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const ic={home:sv('<path d="M4 11l8-7 8 7M6 10v9h12v-9"/>'),eur:sv('<circle cx="12" cy="12" r="8"/><path d="M14.5 9.5a3 3 0 1 0 0 5M8.5 11h5M8.5 13h5"/>'),car:sv('<path d="M5 16V11l2-5h10l2 5v5M5 16h14M5 16v2M19 16v2M8 13h.01M16 13h.01"/>'),plus:sv('<path d="M12 5v14M5 12h14"/>')};
+const ic={home:sv('<path d="M4 11l8-7 8 7M6 10v9h12v-9"/>'),eur:sv('<circle cx="12" cy="12" r="8"/><path d="M14.5 9.5a3 3 0 1 0 0 5M8.5 11h5M8.5 13h5"/>'),car:sv('<path d="M5 16V11l2-5h10l2 5v5M5 16h14M5 16v2M19 16v2M8 13h.01M16 13h.01"/>'),plus:sv('<path d="M12 5v14M5 12h14"/>'),bell:sv('<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>'),chat:sv('<path d="M5 6h14v9H9l-4 4z"/>'),gear:sv('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>')};
 const ERR={'auth/invalid-credential':'Correo o contraseña incorrectos','auth/invalid-email':'Ese correo no es válido','auth/email-already-in-use':'Ese correo ya tiene cuenta. Inicia sesión.','auth/weak-password':'La contraseña es muy corta (mínimo 6 caracteres)','auth/missing-password':'Escribe una contraseña','auth/network-request-failed':'Sin conexión. Inténtalo de nuevo.','auth/too-many-requests':'Demasiados intentos. Espera un poco.','permission-denied':'No tienes permiso para hacer eso'};
-let U=null,NAME='',REG='',G={},cur=null,view='home',mode='login',acct=null,opened=null,payOpen=false,leg='Ida',sel={},subs=[],watching=new Set();
+let seen=Infinity,hl=0,flt='all',U=null,NAME='',REG='',G={},cur=null,view='home',mode='login',acct=null,opened=null,payOpen=false,leg='Ida',sel={},subs=[],watching=new Set();
 function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 const err=x=>{if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(x.code))return;console.error(x);toast(ERR[x.code]||'Algo ha fallado ('+(x.code||x.message)+')')};
+const T0=Date.now(),sent=new Set();
 const g=()=>G[cur],E=gr=>Object.values(gr.E),nm=(gr,u)=>esc(gr.members[u]||'Alguien');
 const net=(gr,who,drv)=>r2(E(gr).filter(e=>e.who===who&&e.driver===drv).reduce((s,e)=>s+(e.type==='trip'?e.amt:-e.amt),0));
 const others=gr=>Object.keys(gr.members).filter(u=>u!==U.uid);
@@ -115,7 +119,11 @@ const dt=ts=>new Date(ts).toLocaleDateString('es-ES',{day:'numeric',month:'short
 const codeTxt=c=>c?c.slice(0,4)+'-'+c.slice(4):'';
 function debts(mine){const d={};Object.values(G).forEach(gr=>others(gr).forEach(p=>{const b=mine?net(gr,p,U.uid):net(gr,U.uid,p);if(b>0){const x=d[p]=d[p]||{name:gr.members[p],total:0,parts:[]};x.total=r2(x.total+b);x.parts.push({gr,amt:b})}}));return d}
 const empty=m=>`<div class="list"><div class="row"><div class="t">${m}</div></div></div>`;
-const mvRow=(e,gr)=>{const mine=e.driver===U.uid;return `<div class="row"><div class="t">${e.type==='trip'?'Viaje de '+esc((e.leg||'').toLowerCase()):(mine?'Pago recibido':'Pago que hiciste')}<small>${dt(e.ts)} · ${mine?nm(gr,e.who):'conducía '+nm(gr,e.driver)}</small></div><span class="amt ${e.type==='pay'?'neg':''}">${e.type==='trip'?'+':'−'}${fmt(e.amt)}</span></div>`};
+const voided=gr=>new Set(E(gr).filter(e=>e.type==='void').map(e=>e.ref));
+const mvRow=(e,gr,acts)=>{const mine=e.driver===U.uid,vd=voided(gr).has(e.id),c=gr.C[e.id],
+tag=vd?'<span class="pill">Anulado</span>':c?`<span class="pill">${c.status==='open'?'Reclamado':c.status==='accepted'?'Reclamación aceptada':'Reclamación rechazada'}</span>`:'',
+a=acts&&e.type==='trip'&&!vd?(mine?`<button class="lnk" onclick="voidE('${gr.id}','${e.id}')">Anular</button>`:(!c?`<button class="lnk" onclick="claim('${gr.id}','${e.id}')">Reclamar</button>`:'')):'';
+return `<div class="row" ${vd?'style="opacity:.55"':''}><div class="t">${e.type==='trip'?'Viaje de '+esc((e.leg||'').toLowerCase()):(mine?'Pago recibido':'Pago que hiciste')}<small>${dt(e.ts)} · ${mine?nm(gr,e.who):'conducía '+nm(gr,e.driver)}</small>${tag} ${a}</div><span class="amt ${e.type==='pay'?'neg':''}" ${vd?'style="text-decoration:line-through"':''}>${e.type==='trip'?'+':'−'}${fmt(e.amt)}</span></div>`};
 function authV(){const reg=mode==='reg';return `<div class="auth"><img src="icon-192.png" width="72" height="72" alt="" style="border-radius:18px"><h1 style="margin-top:10px">Tocateja</h1><p class="sub">Cuentas claras en el coche</p>
 <div class="seg" style="margin:22px 0 2px"><button class="${reg?'':'on'}" onclick="setMode('login')">Iniciar sesión</button><button class="${reg?'on':''}" onclick="setMode('reg')">Crear cuenta</button></div>
 ${reg?'<label class="f">Tu nombre</label><input id="an" class="in" autocomplete="name" maxlength="30" placeholder="Cómo te verán en el grupo">':''}
@@ -125,7 +133,7 @@ ${reg?'<label class="f">Tu nombre</label><input id="an" class="in" autocomplete=
 <button class="btn alt" style="margin-top:10px" onclick="googleAuth()">Continuar con Google</button>
 <p class="sub" style="margin-top:18px">${reg?'¿Ya tienes cuenta? <a href="#" onclick="setMode(\'login\');return false">Inicia sesión</a>':'¿Primera vez? <a href="#" onclick="setMode(\'reg\');return false"><b>Regístrate aquí</b></a>'}</p></div>`}
 function home(){const gr=g(),o=others(gr),tot=r2(o.reduce((s,p)=>s+Math.max(0,net(gr,p,U.uid)),0)),n=o.filter(p=>net(gr,p,U.uid)>0).length;
-return `<div class="top"><div><div class="sub">Grupo activo</div><button class="gbtn" onclick="go('groups')"><h1>${esc(gr.name)}</h1></button></div><div class="ava">${ini(NAME)}</div></div>
+return `<div class="top"><div><div class="sub">Grupo activo</div><button class="gbtn" onclick="go('groups')"><h1>${esc(gr.name)}</h1></button></div><div style="display:flex;gap:10px;align-items:center"><button class="ib" onclick="go('settings')" aria-label="Ajustes del grupo">${ic.gear}</button><div class="ava">${ini(NAME)}</div></div></div>
 <div class="hero"><small>Te deben en este grupo</small><b>${fmt(tot)}</b><small>${n?'Entre '+n+(n>1?' personas':' persona'):'Todo al día'}</small></div>
 <h2>Cuentas por persona</h2>${o.length?`<div class="list">${o.map(p=>{const b=net(gr,p,U.uid),d=net(gr,U.uid,p);return `<button class="row" onclick="go('acct','${p}')"><div class="ava" style="background:${col(p)};color:#2a2200">${ini(gr.members[p])}</div><div class="t">${nm(gr,p)}<small>${b>0?'Te debe':d>0?'Tú le debes':'Al día'}</small></div>${b>0?`<span class="amt">${fmt(b)}</span>`:d>0?`<span class="pill">${fmt(d)}</span>`:'<span class="pill ok">Al día</span>'}</button>`}).join('')}</div><button class="btn" onclick="go('new')">Nuevo viaje</button>`:empty('Aún no hay nadie más en este grupo<small>Comparte el código para que se unan</small>')}
 <p class="sub" style="margin-top:18px;text-align:center">Código para invitar: <b>${esc(codeTxt(gr.code))}</b></p><button class="btn alt" onclick="copyCode()">Copiar código</button>`}
@@ -137,33 +145,53 @@ function money(){const d=debts(true),ids=Object.keys(d),tot=r2(ids.reduce((s,i)=
 return `<div class="top"><h1>Dinero</h1></div><div class="hero"><small>Te deben en todos tus grupos</small><b>${fmt(tot)}</b><small>${ids.length?'Entre '+ids.length+(ids.length>1?' personas':' persona'):'Nadie te debe nada'}</small></div>
 <h2>Te deben</h2>${ids.length?`<div class="list">${ids.map(p=>{const x=d[p],o=opened===p;return `<button class="row" onclick="opened=${o?'null':`'${p}'`};render()" style="${o?'border-bottom:0':''}"><div class="ava" style="background:${col(p)};color:#2a2200">${ini(x.name)}</div><div class="t">${esc(x.name)}<small>En ${x.parts.length} ${x.parts.length>1?'grupos':'grupo'}</small></div><span class="amt">${fmt(x.total)}</span></button>${o?`<div class="exp">${x.parts.map(q=>`<div class="line"><span>${esc(q.gr.name)}</span><b>${fmt(q.amt)}</b></div><div class="pf"><input id="mp_${p}_${q.gr.id}" class="in" type="number" inputmode="decimal" min="0" step="0.5" placeholder="Importe cobrado"><button class="btn" onclick="payMoney('${p}','${q.gr.id}')">Restar</button></div>`).join('')}</div>`:''}`}).join('')}</div>`:empty('Nadie te debe nada<small>Los viajes que apuntes aparecerán aquí</small>')}
 ${mi.length?`<h2>Tú debes</h2><div class="list">${mi.map(p=>`<div class="row"><div class="ava" style="background:${col(p)};color:#2a2200">${ini(me[p].name)}</div><div class="t">${esc(me[p].name)}<small>${me[p].parts.map(q=>esc(q.gr.name)+' '+fmt(q.amt)).join(' · ')}</small></div><span class="amt">${fmt(me[p].total)}</span></div>`).join('')}</div>`:''}`}
-function trips(){const gr=g(),r=E(gr).sort((a,b)=>b.ts-a.ts);return `<div class="top"><div><div class="sub">${esc(gr.name)}</div><h1>Viajes y pagos</h1></div></div>${r.length?`<div class="list">${r.map(e=>mvRow(e,gr)).join('')}</div>`:empty('Todavía no hay viajes<small>Apunta el primero desde Nuevo viaje</small>')}`}
+function trips(){const gr=g(),me=U.uid,V=voided(gr),all=E(gr).filter(e=>e.type!=='void'),ok=e=>e.type==='trip'&&!V.has(e.id),
+np=all.filter(e=>ok(e)&&e.who===me).length,nc=all.filter(e=>ok(e)&&e.driver===me).length,
+r=all.filter(e=>flt==='pas'?e.type==='trip'&&e.who===me:flt==='con'?e.type==='trip'&&e.driver===me:true).sort((a,b)=>b.ts-a.ts);
+return `<div class="top"><div><div class="sub">${esc(gr.name)}</div><h1>Historial</h1></div></div>
+<div class="seg" style="margin-bottom:12px"><button class="${flt==='all'?'on':''}" onclick="flt='all';render()">Todo</button><button class="${flt==='pas'?'on':''}" onclick="flt='pas';render()">Pasajero (${np})</button><button class="${flt==='con'?'on':''}" onclick="flt='con';render()">Conductor (${nc})</button></div>
+${r.length?`<div class="list">${r.map(e=>mvRow(e,gr,true)).join('')}</div>`:empty('Todavía no hay viajes aquí')}`}
 function acc(){const gr=g(),p=acct,b=net(gr,p,U.uid),d=net(gr,U.uid,p),mv=E(gr).filter(e=>(e.who===p&&e.driver===U.uid)||(e.who===U.uid&&e.driver===p)).sort((a,c)=>c.ts-a.ts);
 return `<button class="back" onclick="go('home')">← Volver</button><h1>Cuenta de ${nm(gr,p)}</h1>
 <div class="warn" style="margin-top:14px;${b>0?'':'background:var(--okbg);color:var(--ok)'}"><span class="sub" style="color:inherit">${b>0?nm(gr,p)+' te debe':'Todo al día'}</span><b>${fmt(Math.max(b,0))}</b></div>
 ${d>0?`<div class="warn" style="margin-top:10px">Tú le debes <b style="font-size:20px;display:inline">${fmt(d)}</b></div>`:''}
 ${b>0?(payOpen?`<div class="sheet"><label class="f" style="margin-top:0">Importe cobrado</label><input id="pay" class="in" type="number" inputmode="decimal" min="0" step="0.5" value="${Math.min(b,10)}"><button class="btn" onclick="pay()">Guardar pago</button><button class="btn alt" style="margin-top:8px" onclick="payOpen=false;render()">Cancelar</button></div>`:`<button class="btn" onclick="payOpen=true;render()">Registrar pago</button>`):''}
-<h2>Movimientos</h2>${mv.length?`<div class="list">${mv.map(e=>mvRow(e,gr)).join('')}</div>`:empty('Sin movimientos todavía')}`}
+<h2>Movimientos</h2>${mv.length?`<div class="list">${mv.filter(e=>e.type!=='void').map(e=>mvRow(e,gr,true)).join('')}</div>`:empty('Sin movimientos todavía')}`}
 function nw(){const gr=g(),o=others(gr);if(!o.length)return `<div class="top"><h1>Nuevo viaje</h1></div>${empty('Aún no hay pasajeros<small>Comparte el código del grupo para que se unan</small>')}`;const t=r2(Object.values(sel).reduce((s,v)=>s+(v||0),0));
 return `<div class="top"><div><div class="sub">${esc(gr.name)}</div><h1>Nuevo viaje</h1></div></div>
 <label class="f" style="margin-top:0">Tramo</label><div class="seg"><button class="${leg==='Ida'?'on':''}" onclick="leg='Ida';render()">Ida</button><button class="${leg==='Vuelta'?'on':''}" onclick="leg='Vuelta';render()">Vuelta</button></div>
 <label class="f">Conductor</label><div class="in">${esc(NAME)} (tú)</div>
 <label class="f">Quién va y cuánto paga</label><div class="list">${o.map(p=>{const on=p in sel;return `<div class="pas"><input type="checkbox" ${on?'checked':''} onchange="tog('${p}',this.checked)" aria-label="${esc(gr.members[p])} va"><span class="n">${nm(gr,p)}</span>${on?`<input class="in" type="number" inputmode="decimal" min="0" step="0.5" value="${sel[p]}" onchange="sel['${p}']=parseFloat(this.value)||0;render()" aria-label="Precio">`:'<span class="sub">No va</span>'}</div>`}).join('')}</div>
 <div class="tot"><span>Total del viaje</span><span>${fmt(t)}</span></div><button class="btn" onclick="save()">Guardar viaje</button>`}
-function nav(){const it=[['home','Inicio',ic.home],['money','Dinero',ic.eur],['trips','Viajes',ic.car],['new','Nuevo viaje',ic.plus]];
-$('nav').innerHTML='<div class="brand">Tocateja</div>'+it.map(([k,t,i])=>`<button class="${view===k||(k==='home'&&(view==='acct'||view==='groups'))?'on':''}" onclick="go('${k}')">${i}${t}</button>`).join('')}
+function nav(){const n=events().filter(x=>x.ts>seen).length,it=[['home','Inicio',ic.home],['money','Dinero',ic.eur],['trips','Historial',ic.car],['chat','Chat',ic.chat],['notif','Avisos',ic.bell]];
+$('nav').innerHTML='<div class="brand">Tocateja</div>'+it.map(([k,t,i])=>`<button class="${view===k||(k==='home'&&['acct','groups','new','settings'].includes(view))?'on':''}" onclick="go('${k}')">${i}${t}${k==='notif'&&n&&view!=='notif'?`<span class="dot">${n>9?'9+':n}</span>`:''}</button>`).join('')}
 function render(){document.body.classList.toggle('out',!U);if(!U){$('nav').innerHTML='';$('app').innerHTML=authV();return}
-nav();const v=cur&&G[cur]?view:'groups';$('app').innerHTML={home,groups,money,trips,acct:acc,new:nw}[v]()}
-const soft=()=>{const a=document.activeElement;if(a&&/INPUT|SELECT/.test(a.tagName))return;render()};
+nav();const v=cur&&G[cur]?view:'groups';$('app').innerHTML={home,groups,money,trips,acct:acc,new:nw,notif,chat:chatV,settings:setV}[v]();if(v==='chat'){const m=$('msgs');if(m)m.scrollTop=m.scrollHeight}}
+const soft=()=>{ping();const a=document.activeElement;if(a&&/INPUT|SELECT/.test(a.tagName))return;render()};
 const resetSel=()=>{sel={};others(g()).forEach(p=>sel[p]=4)};
-function go(v,a){view=v;acct=a||null;payOpen=false;if(v==='new'&&cur&&G[cur])resetSel();render();scrollTo(0,0)}
+function go(v,a){if(v==='notif'&&U){hl=seen;seen=Date.now();setDoc(doc(db,'users',U.uid),{seen},{merge:true})}view=v;acct=a||null;payOpen=false;if(v==='new'&&cur&&G[cur])resetSel();render();scrollTo(0,0)}
 function sw(i){cur=i;go('home')}
-function watch(gid){if(watching.has(gid))return;watching.add(gid);const gr=G[gid]={id:gid,name:'…',code:'',members:{},E:{}},ev={d:{},w:{}},q=k=>query(collection(db,'groups',gid,'entries'),where(k,'==',U.uid)),mk=(k,o)=>onSnapshot(q(k),s=>{ev[o]={};s.forEach(d=>ev[o][d.id]={id:d.id,...d.data()});gr.E={...ev.d,...ev.w};soft()},console.error);
-subs.push(onSnapshot(doc(db,'groups',gid),s=>{if(s.exists()){gr.name=s.data().name;gr.code=s.data().code;soft()}},console.error),
-onSnapshot(collection(db,'groups',gid,'members'),s=>{gr.members={};s.forEach(d=>gr.members[d.id]=d.data().name);soft()},console.error),mk('driver','d'),mk('who','w'))}
-onAuthStateChanged(auth,async u=>{subs.forEach(f=>f());subs=[];watching.clear();G={};cur=null;U=u;
+const msgsHtml=gr=>gr.K.length?gr.K.map(m=>`<div class="msg ${m.uid===U.uid?'me':''}">${m.uid===U.uid?'':`<small>${esc(m.name)}</small>`}<div>${esc(m.text)}</div></div>`).join(''):'<p class="sub" style="text-align:center;margin-top:30px">Aún no hay mensajes. ¡Escribe el primero!</p>';
+function chatUpd(){const m=$('msgs');if(view==='chat'&&m&&cur&&G[cur]){m.innerHTML=msgsHtml(g());m.scrollTop=m.scrollHeight}else soft()}
+function chatV(){const gr=g();return `<div class="top"><div><div class="sub">${esc(gr.name)}</div><h1>Chat del grupo</h1></div></div><div id="msgs" class="msgs">${msgsHtml(gr)}</div><div class="send"><input id="mt" class="in" placeholder="Escribe un mensaje" maxlength="500" onkeydown="if(event.key==='Enter')sendMsg()"><button class="btn" style="margin:0;width:auto;padding:12px 18px" onclick="sendMsg()">Enviar</button></div>`}
+function setV(){const gr=g(),own=gr.owner===U.uid;return `<button class="back" onclick="go('home')">← Volver</button><h1>Ajustes del grupo</h1>
+<h2>Nombre</h2>${own?`<div class="sheet" style="margin-top:0"><input id="rn" class="in" maxlength="40" value="${esc(gr.name)}"><button class="btn" onclick="rename()">Guardar nombre</button></div>`:empty(esc(gr.name))}
+<h2>Miembros (${Object.keys(gr.members).length})</h2><div class="list">${Object.entries(gr.members).map(([u,n])=>`<div class="row"><div class="ava" style="background:${col(u)};color:#2a2200">${ini(n)}</div><div class="t">${esc(n)}${u===U.uid?' (tú)':''}${u===gr.owner?'<small>Creó el grupo</small>':''}</div></div>`).join('')}</div>
+<h2>Código de invitación</h2><div class="sheet" style="margin-top:0"><b>${esc(codeTxt(gr.code))}</b><button class="btn alt" onclick="copyCode()">Copiar código</button></div>
+<button class="btn alt" style="margin-top:24px;color:#b3261e" onclick="leave()">Salir del grupo</button>`}
+async function sendMsg(){const i=$('mt'),t=i.value.trim();if(!t)return;i.value='';try{await addDoc(collection(db,'groups',cur,'chat'),{uid:U.uid,name:NAME,text:t,ts:Date.now()})}catch(x){err(x)}}
+async function rename(){const n=$('rn').value.trim();if(!n)return toast('El nombre no puede estar vacío');const b=writeBatch(db);b.update(doc(db,'groups',cur),{name:n});try{await b.commit();toast('Nombre guardado')}catch(x){err(x)}}
+async function leave(){const gr=g();if(others(gr).some(p=>net(gr,p,U.uid)>0||net(gr,U.uid,p)>0))return toast('Salda las cuentas pendientes antes de salir');if(!confirm('¿Seguro que quieres salir de "'+gr.name+'"?'))return;
+const b=writeBatch(db);b.delete(doc(db,'groups',cur,'members',U.uid));b.update(doc(db,'users',U.uid),{groups:arrayRemove(cur)});try{await b.commit();toast('Has salido del grupo');go('home')}catch(x){err(x)}}
+function watch(gid){if(watching.has(gid))return;watching.add(gid);const gr=G[gid]={id:gid,name:'…',code:'',members:{},E:{},C:{},K:[],owner:''},ev={d:{},w:{},cd:{},cw:{}},q=(c,k)=>query(collection(db,'groups',gid,c),where(k,'==',U.uid)),
+mk=(c,k,o,t,pr)=>onSnapshot(q(c,k),s=>{ev[o]={};s.forEach(d=>ev[o][d.id]={id:d.id,...d.data()});gr[t]={...ev[pr[0]],...ev[pr[1]]};soft()},console.error);
+subs.push(onSnapshot(doc(db,'groups',gid),s=>{if(s.exists()){gr.name=s.data().name;gr.code=s.data().code;gr.owner=s.data().owner;soft()}},console.error),
+onSnapshot(collection(db,'groups',gid,'members'),s=>{gr.members={};s.forEach(d=>gr.members[d.id]=d.data().name);soft()},console.error),
+mk('entries','driver','d','E',['d','w']),mk('entries','who','w','E',['d','w']),mk('claims','driver','cd','C',['cd','cw']),mk('claims','who','cw','C',['cd','cw']),
+onSnapshot(query(collection(db,'groups',gid,'chat'),orderBy('ts','desc'),limit(100)),s=>{gr.K=s.docs.map(d=>d.data()).reverse();chatUpd()},console.error))}
+onAuthStateChanged(auth,async u=>{subs.forEach(f=>f());subs=[];watching.clear();G={};cur=null;seen=Infinity;U=u;
 if(u){NAME=REG||u.displayName||(u.email||'').split('@')[0]||'Yo';REG='';try{await setDoc(doc(db,'users',u.uid),{name:NAME},{merge:true})}catch(x){err(x)}
-subs.push(onSnapshot(doc(db,'users',u.uid),s=>{const ids=(s.data()||{}).groups||[];ids.forEach(watch);if(!G[cur])cur=ids[0]||null;soft()},console.error))}render()});
+subs.push(onSnapshot(doc(db,'users',u.uid),s=>{const ud=s.data()||{},ids=ud.groups||[];if(ud.seen===undefined){seen=Date.now();setDoc(doc(db,'users',u.uid),{seen},{merge:true})}else seen=ud.seen;Object.keys(G).forEach(k=>{if(!ids.includes(k)){delete G[k];watching.delete(k)}});ids.forEach(watch);if(!G[cur])cur=ids[0]||null;soft()},console.error))}render()});
 function setMode(m){mode=m;render()}
 async function emailAuth(){const e=$('ae').value.trim(),p=$('ap').value;
 if(mode==='reg'){const n=$('an').value.trim();if(!n)return toast('Escribe tu nombre');REG=n;try{const c=await createUserWithEmailAndPassword(auth,e,p);await updateProfile(c.user,{displayName:n})}catch(x){REG='';err(x)}}
@@ -186,8 +214,27 @@ async function addPay(gid,p,v){const gr=G[gid],b=net(gr,p,U.uid);if(!(v>0))retur
 try{await addDoc(collection(db,'groups',gid,'entries'),{type:'pay',who:p,driver:U.uid,amt:r2(v),leg:'',ts:Date.now()});toast('Pago guardado')}catch(x){err(x)}}
 const pay=async()=>{await addPay(cur,acct,parseFloat($('pay').value));payOpen=false;render()};
 const payMoney=(p,gid)=>addPay(gid,p,parseFloat($(`mp_${p}_${gid}`).value));
-Object.assign(window,{go,sw,setMode,emailAuth,googleAuth,signOutNow,mkGroup,join,copyCode,tog,save,pay,payMoney,render,leg:undefined});
-Object.defineProperties(window,{leg:{get:()=>leg,set:v=>leg=v,configurable:true},sel:{get:()=>sel,configurable:true},opened:{get:()=>opened,set:v=>opened=v,configurable:true},payOpen:{get:()=>payOpen,set:v=>payOpen=v,configurable:true}});
+function events(){const ev=[];Object.values(G).forEach(gr=>{const V=voided(gr),gn=esc(gr.name);E(gr).forEach(e=>{if(e.who!==U.uid)return;const w=nm(gr,e.driver);
+if(e.type==='trip')ev.push({k:'e'+e.id,ts:e.ts,gid:gr.id,eid:e.id,g:gn,t:`${w} te ha apuntado en un viaje de ${esc((e.leg||'').toLowerCase())} (${fmt(e.amt)})`,can:!V.has(e.id)&&!gr.C[e.id]});
+else if(e.type==='pay')ev.push({k:'e'+e.id,ts:e.ts,g:gn,t:`${w} ha registrado un pago tuyo de ${fmt(e.amt)}`});
+else if(e.type==='void')ev.push({k:'e'+e.id,ts:e.ts,g:gn,t:`${w} ha anulado un viaje de ${fmt(e.amt)}`})});
+Object.values(gr.C).forEach(c=>{if(c.driver===U.uid)ev.push({k:'c'+c.id,ts:c.ts,gid:gr.id,cid:c.id,g:gn,t:`${nm(gr,c.who)} reclama un viaje: “${esc(c.reason)}”`,open:c.status==='open'});
+if(c.who===U.uid&&c.rts)ev.push({k:'r'+c.id,ts:c.rts,g:gn,t:`${nm(gr,c.driver)} ha ${c.status==='accepted'?'aceptado':'rechazado'} tu reclamación${c.reply?': “'+esc(c.reply)+'”':''}`})})});
+return ev.sort((a,b)=>b.ts-a.ts)}
+function notif(){const ev=events();return `<div class="top"><h1>Avisos</h1></div>${'Notification' in window&&Notification.permission==='default'?'<button class="btn alt" style="margin:0 0 12px" onclick="askNotif()">Activar avisos del navegador</button>':''}
+${ev.length?`<div class="list">${ev.map(x=>`<div class="row" style="${x.ts>hl?'background:var(--okbg)':''}"><div class="t">${x.t}<small>${dt(x.ts)} · ${x.g}</small>${x.can?`<button class="lnk" onclick="claim('${x.gid}','${x.eid}')">Reclamar este viaje</button>`:''}${x.open?`<button class="lnk" onclick="resolve('${x.gid}','${x.cid}',true)">Aceptar y anular viaje</button> <button class="lnk" onclick="resolve('${x.gid}','${x.cid}',false)">Rechazar</button>`:''}</div></div>`).join('')}</div>`:empty('Todavía no tienes avisos<small>Aquí verás cuándo te apuntan en un viaje, te registran un pago o hay una reclamación</small>')}`}
+function ping(){if(!U||!('Notification' in window)||Notification.permission!=='granted'||!document.hidden)return;events().filter(x=>x.ts>T0&&!sent.has(x.k)).forEach(x=>{sent.add(x.k);const d=document.createElement('div');d.innerHTML=x.t;navigator.serviceWorker.ready.then(r=>r.showNotification('Tocateja',{body:d.textContent,icon:'icon-192.png',tag:x.k}))})}
+const askNotif=()=>Notification.requestPermission().then(render);
+async function claim(gid,eid){const r=prompt('¿Qué ha pasado con este viaje? (ej. ese día no fui)');if(!r||!r.trim())return;const e=G[gid].E[eid];
+try{await setDoc(doc(db,'groups',gid,'claims',eid),{who:U.uid,driver:e.driver,reason:r.trim().slice(0,200),status:'open',ts:Date.now()});toast('Reclamación enviada')}catch(x){err(x)}}
+async function resolve(gid,cid,ok){const c=G[gid].C[cid],e=G[gid].E[cid],rp=prompt(ok?'Mensaje para '+(G[gid].members[c.who]||'el pasajero')+' (opcional)':'¿Por qué la rechazas? (opcional)');if(rp===null)return;const b=writeBatch(db);
+b.update(doc(db,'groups',gid,'claims',cid),{status:ok?'accepted':'rejected',reply:rp.trim().slice(0,200),rts:Date.now()});
+if(ok)b.set(doc(db,'groups',gid,'entries','v_'+cid),{type:'void',who:c.who,driver:U.uid,amt:e.amt,leg:e.leg,ts:Date.now(),ref:cid});
+try{await b.commit();toast(ok?'Viaje anulado':'Reclamación rechazada')}catch(x){err(x)}}
+async function voidE(gid,eid){if(!confirm('¿Anular este viaje? Se restará de la cuenta del pasajero.'))return;const e=G[gid].E[eid];
+try{await setDoc(doc(db,'groups',gid,'entries','v_'+eid),{type:'void',who:e.who,driver:U.uid,amt:e.amt,leg:e.leg,ts:Date.now(),ref:eid});toast('Viaje anulado')}catch(x){err(x)}}
+Object.assign(window,{sendMsg,rename,leave,claim,resolve,voidE,askNotif,go,sw,setMode,emailAuth,googleAuth,signOutNow,mkGroup,join,copyCode,tog,save,pay,payMoney,render,leg:undefined});
+Object.defineProperties(window,{flt:{get:()=>flt,set:v=>flt=v,configurable:true},leg:{get:()=>leg,set:v=>leg=v,configurable:true},sel:{get:()=>sel,configurable:true},opened:{get:()=>opened,set:v=>opened=v,configurable:true},payOpen:{get:()=>payOpen,set:v=>payOpen=v,configurable:true}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
